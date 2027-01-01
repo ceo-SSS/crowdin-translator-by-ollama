@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title data-i18n="review_title">Crowdin Çeviri İnceleme</title>
+<link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h9M8.5 5v14M6 12h5"/><path d="M14 9l3 3-3 3M11 15l2 2 6-6"/></svg>
+    </div>
+    <div style="min-width:0">
+      <h1><span data-i18n="review_heading">Çeviri İnceleme</span> <span data-i18n="review_human_approval">insan onayı</span></h1>
+      <div class="subtitle" data-i18n="review_shortcuts">Kısayollar: Ctrl+Enter = Onayla (Crowdin'e yaz) · Ctrl+Del = Reddet · Ctrl+↑/↓ = Önceki/Sonraki kart</div>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <span id="connStatus" class="conn"><i class="dot"></i><span id="connText">…</span></span>
+    <a href="/" class="btn sm" data-i18n="review_back_home">← Ana sayfa</a>
+  </div>
+</header>
+
+<div class="review-container">
+  <section class="panel">
+    <div class="panel-head"><h3 data-i18n="review_select_project">Proje seç</h3></div>
+    <div id="projectList" class="model-chips" style="margin-top:0"></div>
+  </section>
+
+  <div class="toolbar">
+    <button type="button" class="btn sm" id="btnReload" data-i18n="refresh">Yenile</button>
+    <input id="reviewSearch" type="text" placeholder="Ara: metin veya #no" data-i18n-placeholder="review_search_placeholder" style="max-width:210px" />
+    <select id="reviewTag" style="width:150px">
+      <option value="" data-i18n="review_tag_all">Tüm etiketler</option>
+      <option value="yeniden-çevrildi" data-i18n="review_tag_retranslated">Yeniden çevrilmiş</option>
+      <option value="normal" data-i18n="review_tag_none">Etiketsiz</option>
+    </select>
+    <select id="reviewSort" style="width:140px">
+      <option value="default" data-i18n="review_sort_default">Kuyruk sırası</option>
+      <option value="newest" data-i18n="review_sort_newest">En yeni</option>
+      <option value="oldest" data-i18n="review_sort_oldest">En eski</option>
+      <option value="id" data-i18n="review_sort_id">String no</option>
+    </select>
+    <button type="button" class="btn sm danger" id="btnRejectAll" data-i18n="review_reject_all">Tümünü reddet</button>
+    <span class="spacer"></span>
+    <span class="hint" id="info"></span>
+  </div>
+
+  <div id="list" class="string-list"></div>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h3 data-i18n="review_rejected_title">Reddedilen çeviriler</h3>
+      <span class="hint" id="rejectedInfo"></span>
+    </div>
+    <div class="toolbar" style="margin-bottom:8px">
+      <button type="button" class="btn sm" id="btnClearRejected" data-i18n="review_clear">Temizle</button>
+    </div>
+    <div id="rejectedList" class="string-list"></div>
+  </section>
+</div>
+
+<script src="/i18n.js"></script>
+<script src="/review.js"></script>
+</body>
+</html>

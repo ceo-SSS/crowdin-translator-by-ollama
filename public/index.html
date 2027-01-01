@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Crowdin Translator by Ollama</title>
+<link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <script>(function(){var stored=localStorage.getItem('darkMode');var light=stored==='off';if(!stored)light=false;document.body.classList.toggle('light-mode',light)})();</script>
+  <header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h9M8.5 5v14M6 12h5"/><path d="M14 9l3 3-3 3M11 15l2 2 6-6"/></svg>
+    </div>
+    <div style="min-width:0">
+      <h1>Crowdin Translator <span>by Ollama</span></h1>
+      <div class="subtitle" id="titleBadge">tr</div>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <span id="connStatus" class="conn"><i class="dot"></i><span id="connText">…</span></span>
+    <span id="versionBadge" class="hint" style="font-size:11px"></span>
+    <button type="button" class="btn sm ghost" id="btnDarkMode" title="Dark / Light mode">🌙</button>
+    <button type="button" class="btn sm" id="btnStatus" title="Status" data-i18n-title="status_title" data-i18n="status_title">Durum</button>
+    <button type="button" class="btn sm" id="btnShortcuts" title="Keyboard shortcuts" data-i18n-title="shortcuts_title">⌨</button>
+    <button type="button" class="btn sm" id="btnUpdate" title="Check for updates" data-i18n-title="update_btn" data-i18n="update_btn">Güncelle</button>
+    <a href="/review.html" target="_blank" rel="noopener" class="btn sm">
+      <span data-i18n="review_link">İnceleme ↗</span>
+      <span id="pendingBadge" class="count-badge">0</span>
+    </a>
+    <button type="button" class="btn sm" id="btnSettings" data-i18n="settings">Ayarlar</button>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <section class="panel">
+      <div class="panel-head"><h3 data-i18n="projects">Projeler</h3></div>
+      <input id="projectSearch" type="text" placeholder="Proje ara..." data-i18n-placeholder="project_search" />
+      <div id="projectList" class="project-list"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h3 data-i18n="files">Dosyalar / İlerleme</h3>
+        <button type="button" class="btn sm ghost" id="btnAllFiles" data-i18n="all_files">Tüm dosyalar</button>
+      </div>
+      <input id="fileFilter" type="text" placeholder="Dosya ara..." data-i18n-placeholder="file_search" />
+      <div id="selectedFileLabel" class="hint" style="margin-top:6px"></div>
+      <div id="fileStats" class="hint" style="margin-top:4px"></div>
+      <div id="fileList" class="file-list"><div class="hint" data-i18n="no_project">Proje seçin.</div></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h3 data-i18n="quick_translate">Hızlı çeviri (yapıştır)</h3></div>
+      <textarea id="pasteInput" rows="3" placeholder="İngilizce metni buraya yapıştır..." data-i18n-placeholder="paste_placeholder"></textarea>
+      <div class="toolbar" style="margin-top:8px">
+        <button type="button" class="btn primary sm" id="btnPasteTranslate" data-i18n="paste_translate">Çevir</button>
+        <button type="button" class="btn sm" id="btnPasteClear" data-i18n="paste_clear">Temizle</button>
+      </div>
+      <div id="pasteResult" class="box" style="margin-top:8px;min-height:40px;display:none"></div>
+    </section>
+  </aside>
+
+  <main class="main">
+    <div class="page-head">
+      <div style="min-width:0">
+        <h2 class="page-title" id="projectTitle" data-i18n="select_project">Bir proje seçin</h2>
+        <div class="page-sub" id="projectSub"></div>
+        <div class="page-sub" id="projectStats" style="margin-top:4px"></div>
+      </div>
+      <div class="toolbar">
+        <div class="search">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="fileSearch" type="text" placeholder="Dosya/string ara..." data-i18n-placeholder="string_search" />
+        </div>
+        <button type="button" class="btn" id="btnReload" data-i18n="refresh">Yenile</button>
+        <button type="button" class="btn primary" id="btnTranslateAll" data-i18n="translate_visible">Görünenleri çevir (incelemeye)</button>
+      </div>
+    </div>
+
+    <div class="toolbar hidden" style="margin-bottom:12px" id="modeToolbar">
+      <div class="segmented" id="modeTabs">
+        <button type="button" data-mode="untranslated" class="active" data-i18n="tab_untranslated">Çevrilmemiş</button>
+        <button type="button" data-mode="unapproved" data-i18n="tab_unapproved">Onaysız</button>
+        <button type="button" data-mode="all" data-i18n="tab_all">Tümü</button>
+      </div>
+      <span class="spacer"></span>
+      <span class="hint" id="info"></span>
+    </div>
+
+    <div class="progress-card hidden" id="progressWrap">
+      <div class="progress"><div id="progressBar"></div></div>
+      <div class="toolbar" style="margin-top:9px">
+        <span class="hint" id="progressText"></span>
+        <span class="spacer"></span>
+        <button type="button" class="btn sm primary hidden" id="btnResume" data-i18n="resume">Devam et</button>
+        <button type="button" class="btn sm danger hidden" id="btnStop" data-i18n="stop">Durdur</button>
+      </div>
+    </div>
+
+    <div class="toolbar hidden" style="margin-bottom:12px" id="pagerToolbar">
+      <button type="button" class="btn sm" id="btnPrev" data-i18n="prev">Önceki</button>
+      <span class="hint" id="pageInfo"></span>
+      <button type="button" class="btn sm" id="btnNext" data-i18n="next">Sonraki</button>
+      <span class="spacer"></span>
+      <label class="hint" for="pageSize" data-i18n="page_size">Sayfa boyutu</label>
+      <select id="pageSize" style="width:96px">
+        <option>10</option>
+        <option>25</option>
+        <option selected>50</option>
+        <option>100</option>
+        <option>250</option>
+        <option>500</option>
+        <option>1000</option>
+      </select>
+    </div>
+
+    <div id="list" class="string-list"></div>
+
+    <div class="toolbar hidden" style="margin-top:14px;justify-content:center" id="pagerToolbar2">
+      <button type="button" class="btn sm" id="btnPrev2" data-i18n="prev">Önceki</button>
+      <button type="button" class="btn sm" id="btnNext2" data-i18n="next">Sonraki</button>
+    </div>
+  </main>
+</div>
+
+<aside id="detailPanel" class="drawer hidden" aria-label="String detail" data-i18n-aria-label="detail_aria">
+  <div class="drawer-head">
+    <div style="min-width:0">
+      <span id="detailId" class="sid"></span>
+      <div id="detailIdent" class="ident" style="margin-top:4px"></div>
+    </div>
+    <button type="button" class="btn icon ghost" id="btnCloseDetail" aria-label="Close" data-i18n-aria-label="close_aria">✕</button>
+  </div>
+  <div class="lbl" data-i18n="source_strings">Kaynak string</div>
+  <div class="box" id="detailSrc"></div>
+  <div class="lbl" data-i18n="translate_ollama">Çeviri (Ollama)</div>
+  <textarea id="detailTr" class="box tr" spellcheck="false"></textarea>
+  <div class="toolbar" style="margin-top:4px">
+    <button type="button" class="btn primary" id="btnTranslateOne" data-i18n="retranslate">Yeniden çevir</button>
+    <button type="button" class="btn ok" id="btnWriteOne" data-i18n="write_crowdin">Crowdin'a yaz</button>
+  </div>
+  <div id="detailStatus" class="hint"></div>
+</aside>
+
+<div id="settingsPanel" class="modal hidden">
+  <div class="modal-card" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h2 data-i18n="settings">Ayarlar</h2>
+      <button type="button" class="btn icon ghost" id="btnCloseSettings" aria-label="Close" data-i18n-aria-label="close_aria">✕</button>
+    </div>
+    <div class="segmented" id="cfgTabs" style="margin-bottom:14px">
+      <button type="button" data-cfg-tab="connection" class="active" data-i18n="cfg_tab_connection">Bağlantı</button>
+      <button type="button" data-cfg-tab="model" data-i18n="cfg_tab_model">Model</button>
+      <button type="button" data-cfg-tab="glossary" data-i18n="cfg_tab_glossary">Sözlük</button>
+    </div>
+    <div id="cfgTabConnection">
+    <div class="form-grid">
+      <div class="field" style="grid-column:1/-1">
+        <label for="cfgToken" data-i18n="crowdin_token">Crowdin Personal Access Token</label>
+        <input id="cfgToken" type="password" placeholder="••••••••••••" autocomplete="off" />
+        <div id="tokenMasked" class="hint" style="margin-top:5px"></div>
+      </div>
+      <div class="field">
+        <label for="cfgOllama" data-i18n="ollama_url">Ollama URL</label>
+        <input id="cfgOllama" type="text" placeholder="http://localhost:11434" />
+      </div>
+      <div class="field">
+        <label for="cfgModel" data-i18n="model">Model</label>
+        <input id="cfgModel" type="text" placeholder="translategemma:4b" />
+      </div>
+      <div class="field">
+        <label for="cfgLang" data-i18n="target_lang">Hedef dil (language)</label>
+        <select id="cfgLang"></select>
+      </div>
+      <div class="field" style="display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn sm" id="btnTestCrowdin" data-i18n="crowdin_test">Crowdin test</button>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="toolbar">
+      <select id="eventsType" style="width:150px">
+        <option value="" data-i18n="ev_all">Tüm olaylar</option>
+        <option value="write" data-i18n="ev_write">Yazıldı</option>
+        <option value="update" data-i18n="ev_update">Güncellendi</option>
+        <option value="skip" data-i18n="ev_skip">Atlandı</option>
+        <option value="error" data-i18n="ev_error">Hata</option>
+      </select>
+      <input id="eventsSearch" type="text" style="max-width:190px" data-i18n-placeholder="events_search_placeholder" placeholder="String no / hata ara" />
+      <button type="button" class="btn sm" id="btnShowEvents" data-i18n="show_events">Olayları göster</button>
+    </div>
+    <div id="eventsList" style="margin-top:8px;max-height:180px;overflow:auto"></div>
+    <button type="button" class="btn sm" id="btnCloseEvents" style="margin-top:6px;display:none" data-i18n="close_btn">Kapat</button>
+    </div>
+    <div id="cfgTabModel" class="hidden">
+    <div class="section-title" data-i18n="model_pull">Model yükle</div>
+    <div class="toolbar">
+      <button type="button" class="btn sm" id="btnTestOllama" data-i18n="ollama_test">Ollama test</button>
+    </div>
+    <div class="toolbar">
+      <button type="button" class="btn sm" id="btnModelList" data-i18n="models_list">Modelleri listele</button>
+      <input id="pullModelInput" type="text" style="max-width:230px" placeholder="model adı (örn. translategemma:4b)" data-i18n-placeholder="model_placeholder" />
+      <button type="button" class="btn sm primary" id="btnModelPull" data-i18n="pull">Yükle</button>
+      <input id="delModelInput" type="text" style="max-width:190px" placeholder="silinecek model" data-i18n-placeholder="del_model_placeholder" />
+      <button type="button" class="btn sm danger" id="btnModelDel" data-i18n="del">Sil</button>
+    </div>
+    <div id="modelList" class="model-chips"></div>
+    </div>
+    <div id="cfgTabGlossary" class="hidden">
+      <div class="field">
+        <label for="cfgGlossary" data-i18n="glossary_label">Terim sözlüğü (İngilizce = Türkçe, her satır bir terim)</label>
+        <textarea id="cfgGlossary" rows="8" spellcheck="false" placeholder="Capes = Cloaks&#10;Launch Game = Launch Game" data-i18n-placeholder="glossary_placeholder"></textarea>
+        <div class="hint" style="margin-top:6px" data-i18n="glossary_hint">Bu terimler çeviri istemine eklenir; model aynı terim için hep aynı karşılığı kullanır.</div>
+        <div class="toolbar" style="margin-top:8px">
+          <button type="button" class="btn sm" id="btnExportGlossary" data-i18n="glossary_export">Sözlüğü dışa aktar</button>
+          <button type="button" class="btn sm" id="btnImportGlossary" data-i18n="glossary_import">Sözlüğü içe aktar</button>
+        </div>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="toolbar">
+      <span id="cfgStatus" class="hint" style="margin-right:auto"></span>
+      <button type="button" class="btn primary" id="btnSaveCfg" data-i18n="save">Kaydet</button>
+    </div>
+  </div>
+</div>
+
+<!-- Status modal -->
+<div id="statusModal" class="modal hidden">
+  <div class="modal-card" role="dialog" aria-modal="true" style="max-width:480px">
+    <div class="modal-head">
+      <h2 data-i18n="status_title">Durum</h2>
+      <button type="button" class="btn icon ghost" id="btnCloseStatus" aria-label="Close" data-i18n-aria-label="close_aria">✕</button>
+    </div>
+    <div id="statusContent" class="hint" data-i18n="loading">Yükleniyor...</div>
+  </div>
+</div>
+
+<!-- Update modal -->
+<div id="updateModal" class="modal hidden">
+  <div class="modal-card" role="dialog" aria-modal="true" style="max-width:640px">
+    <div class="modal-head">
+      <h2 data-i18n="update_title">Güncelleme</h2>
+      <button type="button" class="btn icon ghost" id="btnCloseUpdate" aria-label="Close" data-i18n-aria-label="close_aria">✕</button>
+    </div>
+    <pre id="updateOutput" style="white-space:pre-wrap;max-height:300px;overflow:auto;background:var(--bg-2);padding:10px;border-radius:8px;font-size:12px"></pre>
+  </div>
+</div>
+
+<!-- Shortcuts modal -->
+<div id="shortcutsModal" class="modal hidden">
+  <div class="modal-card" role="dialog" aria-modal="true" style="max-width:520px">
+    <div class="modal-head">
+      <h2 data-i18n="shortcuts_title">Klavye Kısayolları</h2>
+      <button type="button" class="btn icon ghost" id="btnCloseShortcuts" aria-label="Close" data-i18n-aria-label="close_aria">✕</button>
+    </div>
+    <div id="shortcutsContent"></div>
+  </div>
+</div>
+
+<!-- Export/Import in settings: add before closing settings modal -->
+<script src="/i18n.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+{
+  "name": "crowdin-translator-by-ollama",
+  "version": "1.0.0",
+  "commit": "ff1eed7f20165d9fb3624cfb90a20c92640d9577",
+  "description": "Local web app that translates Crowdin source strings with Ollama and writes them back via the Crowdin API v2",
+  "main": "start.js",
+  "scripts": {
+    "start": "node start.js",
+    "test": "node --test",
+    "update": "node start.js --update-only"
+  },
+  "keywords": [
+    "crowdin",
+    "ollama",
+    "translation",
+    "llm",
+    "localization",
+    "i18n"
+  ],
+  "author": "",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ceo-SSS/crowdin-translator-by-ollama.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ceo-SSS/crowdin-translator-by-ollama/issues"
+  },
+  "homepage": "https://github.com/ceo-SSS/crowdin-translator-by-ollama#readme"
+}

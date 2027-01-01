@@ -1,0 +1,4 @@
+test:
+  image: node:20
+  script:
+    - node --test
